@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我有话想对你说</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #ff9a9e, #fecfef, #ffecd2);
+      background-size: 400% 400%;
+      animation: gradientShift 8s ease infinite;
+      font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @keyframes gradientShift {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* ---- 漂浮爱心 ---- */
+    .hearts-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+    .heart-float {
+      position: absolute;
+      bottom: -60px;
+      font-size: 24px;
+      animation: floatUp linear infinite;
+      opacity: 0;
+    }
+    @keyframes floatUp {
+      0%   { transform: translateY(0) rotate(-10deg); opacity: 0; }
+      10%  { opacity: 0.7; }
+      90%  { opacity: 0.5; }
+      100% { transform: translateY(-110vh) rotate(10deg); opacity: 0; }
+    }
+
+    /* ---- 卡片 ---- */
+    .card {
+      position: relative;
+      z-index: 10;
+      background: rgba(255,255,255,0.88);
+      backdrop-filter: blur(12px);
+      border-radius: 28px;
+      padding: 48px 40px;
+      max-width: 480px;
+      width: 90vw;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(255, 100, 130, 0.25);
+      animation: cardIn 0.7s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes cardIn {
+      from { transform: scale(0.7) translateY(40px); opacity: 0; }
+      to   { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .emoji-big { font-size: 64px; margin-bottom: 16px; display: block; animation: bounce 2s ease-in-out infinite; }
+    @keyframes bounce { 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-12px); } }
+
+    h1 { font-size: 26px; color: #e05378; margin-bottom: 12px; font-weight: 700; }
+    p  { font-size: 16px; color: #666; line-height: 1.9; margin-bottom: 28px; min-height: 3em; }
+
+    /* ---- 按钮 ---- */
+    .btn {
+      display: inline-block;
+      padding: 14px 36px;
+      border-radius: 50px;
+      border: none;
+      font-size: 17px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn:active { transform: scale(0.95); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f857a6, #ff5858);
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(248,87,166,0.4);
+    }
+    .btn-primary:hover { transform: scale(1.06); box-shadow: 0 10px 28px rgba(248,87,166,0.5); }
+
+    .btn-secondary {
+      background: #f3f3f3;
+      color: #999;
+      font-size: 14px;
+      padding: 10px 24px;
+    }
+
+    /* ---- 选择区域 ---- */
+    .choice-area { position: relative; height: 120px; margin-top: 8px; }
+    #btnYes, #btnNo {
+      position: absolute;
+      transition: top 0.1s, left 0.1s;
+    }
+    #btnYes { bottom: 10px; left: 50%; transform: translateX(-110%); }
+    #btnNo  { bottom: 10px; left: 50%; transform: translateX(10%); }
+
+    /* ---- 进度点 ---- */
+    .dots { display: flex; justify-content: center; gap: 8px; margin-bottom: 24px; }
+    .dot  { width: 9px; height: 9px; border-radius: 50%; background: #f0d0d8; transition: background 0.3s; }
+    .dot.active { background: #f857a6; }
+
+    /* ---- 烟花 ---- */
+    .firework {
+      position: fixed;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 999;
+    }
+    @keyframes fw {
+      0%   { transform: translate(0,0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+    }
+
+    /* ---- 淡入淡出 ---- */
+    .scene { display: none; }
+    .scene.active { display: block; animation: fadeIn 0.5s ease; }
+    @keyframes fadeIn { from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:translateY(0); } }
+
+    /* ---- 打字机 ---- */
+    #typeText::after { content: '|'; animation: blink 0.7s step-end infinite; }
+    @keyframes blink { 50%{ opacity:0; } }
+  </style>
+</head>
+<body>
+
+<!-- 漂浮爱心背景 -->
+<div class="hearts-bg" id="heartsBg"></div>
+
+<div class="card" id="mainCard">
+
+  <!-- 进度点 -->
+  <div class="dots">
+    <div class="dot active" id="d0"></div>
+    <div class="dot" id="d1"></div>
+    <div class="dot" id="d2"></div>
+    <div class="dot" id="d3"></div>
+  </div>
+
+  <!-- 场景 0：开场 -->
+  <div class="scene active" id="scene0">
+    <span class="emoji-big">💌</span>
+    <h1>我有话想对你说</h1>
+    <p>打开这个页面需要勇气，<br>但你值得我鼓起所有勇气。</p>
+    <button class="btn btn-primary" onclick="goScene(1)">我准备好了 →</button>
+  </div>
+
+  <!-- 场景 1：道歉信 -->
+  <div class="scene" id="scene1">
+    <span class="emoji-big">🥺</span>
+    <h1>对不起</h1>
+    <p id="typeText"></p>
+    <button class="btn btn-primary" id="btnNext1" style="display:none" onclick="goScene(2)">我说完了 →</button>
+  </div>
+
+  <!-- 场景 2：选择 -->
+  <div class="scene" id="scene2">
+    <span class="emoji-big">🙏</span>
+    <h1>你愿意原谅我吗？</h1>
+    <p>不管你选什么，我都会在这里等你。</p>
+    <div class="choice-area">
+      <button class="btn btn-primary" id="btnYes" onclick="goScene(3)">原谅你 💖</button>
+      <button class="btn btn-secondary" id="btnNo" onmouseenter="runAway()" ontouchstart="runAway()">不原谅</button>
+    </div>
+  </div>
+
+  <!-- 场景 3：结局 -->
+  <div class="scene" id="scene3">
+    <span class="emoji-big" id="finalEmoji">🎉</span>
+    <h1>谢谢你 ❤️</h1>
+    <p>我会好好珍惜你的，<br>以后让你一直开心，<br>我保证。</p>
+    <button class="btn btn-primary" onclick="launchFireworks();this.textContent='💕 我爱你 💕';this.disabled=true">确认收下这份爱</button>
+  </div>
+
+</div>
+
+<script>
+  // ---- 漂浮爱心生成 ----
+  const bg = document.getElementById('heartsBg');
+  const emojis = ['❤️','🌸','💕','💗','✨','🌷'];
+  for (let i = 0; i < 18; i++) {
+    const el = document.createElement('div');
+    el.className = 'heart-float';
+    el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    el.style.left = Math.random() * 100 + 'vw';
+    el.style.fontSize = (16 + Math.random() * 22) + 'px';
+    const dur = 6 + Math.random() * 10;
+    el.style.animationDuration = dur + 's';
+    el.style.animationDelay = (Math.random() * dur) + 's';
+    bg.appendChild(el);
+  }
+
+  // ---- 场景切换 ----
+  let current = 0;
+  function goScene(n) {
+    document.getElementById('scene' + current).classList.remove('active');
+    document.getElementById('d' + current).classList.remove('active');
+    current = n;
+    document.getElementById('scene' + n).classList.add('active');
+    document.getElementById('d' + n).classList.add('active');
+    if (n === 1) startTyping();
+    if (n === 3) setTimeout(launchFireworks, 400);
+  }
+
+  // ---- 打字机效果 ----
+  const apologyText =
+    '这段时间，我做的那件事让你受委屈了，\n' +
+    '我知道一句"对不起"可能不够，\n' +
+    '但我是真的很在乎你，很爱你。\n' +
+    '我不想因为自己的错误失去你，\n' +
+    '我会改，我愿意改。\n' +
+    '谢谢你一直包容我。';
+
+  function startTyping() {
+    const el = document.getElementById('typeText');
+    el.textContent = '';
+    let i = 0;
+    const timer = setInterval(() => {
+      if (i >= apologyText.length) {
+        clearInterval(timer);
+        el.style.setProperty('--cursor','none');
+        el.after; // remove cursor hack
+        document.getElementById('btnNext1').style.display = 'inline-block';
+        return;
+      }
+      el.textContent += apologyText[i] === '\n' ? '\n' : apologyText[i];
+      i++;
+    }, 60);
+  }
+
+  // ---- "不原谅"按钮逃跑 ----
+  let escapeCount = 0;
+  function runAway() {
+    const btn = document.getElementById('btnNo');
+    const area = btn.parentElement;
+    const aw = area.offsetWidth, ah = area.offsetHeight;
+    const bw = btn.offsetWidth,  bh = btn.offsetHeight;
+    const maxX = aw - bw, maxY = ah - bh;
+    const randX = Math.random() * maxX;
+    const randY = Math.random() * maxY;
+    btn.style.position = 'absolute';
+    btn.style.left = randX + 'px';
+    btn.style.top  = randY + 'px';
+    btn.style.transform = 'none';
+    escapeCount++;
+    if (escapeCount >= 5) {
+      btn.style.display = 'none';
+    }
+  }
+
+  // ---- 烟花 ----
+  function launchFireworks() {
+    const colors = ['#f857a6','#ff5858','#ffd700','#ff85a2','#c084fc','#60a5fa'];
+    for (let b = 0; b < 6; b++) {
+      setTimeout(() => burst(
+        Math.random() * window.innerWidth,
+        Math.random() * window.innerHeight * 0.6 + 50,
+        colors
+      ), b * 220);
+    }
+  }
+  function burst(cx, cy, colors) {
+    for (let i = 0; i < 24; i++) {
+      const el = document.createElement('div');
+      el.className = 'firework';
+      const angle = (i / 24) * 2 * Math.PI;
+      const dist = 60 + Math.random() * 80;
+      el.style.cssText = `
+        left:${cx}px; top:${cy}px;
+        background:${colors[Math.floor(Math.random()*colors.length)]};
+        --dx:${Math.cos(angle)*dist}px;
+        --dy:${Math.sin(angle)*dist}px;
+        animation: fw 0.9s ease-out forwards;
+      `;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1000);
+    }
+  }
+</script>
+</body>
+</html>
